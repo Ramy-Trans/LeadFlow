@@ -2,10 +2,24 @@ import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
 
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+const hasOpenAIKey =
+  Boolean(process.env.AI_INTEGRATIONS_OPENAI_API_KEY) ||
+  Boolean(process.env.OPENAI_API_KEY);
+
+const openai = hasOpenAIKey
+  ? new OpenAI({
+      apiKey:
+        process.env.AI_INTEGRATIONS_OPENAI_API_KEY ||
+        process.env.OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
+
+if (!hasOpenAIKey) {
+  console.warn(
+    "⚠️ AI integrations disabled: set AI_INTEGRATIONS_OPENAI_API_KEY or OPENAI_API_KEY to enable chat endpoints.",
+  );
+}
 
 export function registerChatRoutes(app: Express): void {
   // Get all conversations
@@ -64,6 +78,15 @@ export function registerChatRoutes(app: Express): void {
     try {
       const conversationId = parseInt(req.params.id);
       const { content } = req.body;
+
+      if (!openai) {
+        // When no API key is configured, return a stubbed assistant reply.
+        await chatStorage.createMessage(conversationId, "user", content);
+        const reply =
+          "AI chat is disabled in local dev because no API key is configured.";
+        await chatStorage.createMessage(conversationId, "assistant", reply);
+        return res.json({ message: reply });
+      }
 
       // Save user message
       await chatStorage.createMessage(conversationId, "user", content);

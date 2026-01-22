@@ -1,14 +1,14 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "@shared/schema";
+// server/db.ts — fully local dev version
 
-const { Pool } = pg;
+export const db = {
+  getLeads: async () => [],
+  getUsers: async () => [],
+  insertLead: async (lead: any) => lead,
+  upsertUser: async (user: any) => user,
+  // Add more methods your app uses
+};
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
-
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+// Optional: fake pool object for compatibility
+export const pool = {
+  query: async () => ({ rows: [] }),
+};

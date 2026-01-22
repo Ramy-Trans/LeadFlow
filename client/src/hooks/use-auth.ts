@@ -1,9 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { User } from "@shared/models/auth";
 
-async function fetchUser(): Promise<User | null> {
+export const TOKEN_KEY = "auth_token";
+
+export type AuthUser = {
+  id: number;
+  businessName: string;
+  email: string;
+};
+
+async function fetchUser(): Promise<AuthUser | null> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return null;
+
   const response = await fetch("/api/auth/user", {
-    credentials: "include",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
   });
 
   if (response.status === 401) {
@@ -18,12 +30,13 @@ async function fetchUser(): Promise<User | null> {
 }
 
 async function logout(): Promise<void> {
-  window.location.href = "/api/logout";
+  localStorage.removeItem(TOKEN_KEY);
+  window.location.href = "/login";
 }
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading } = useQuery<AuthUser | null>({
     queryKey: ["/api/auth/user"],
     queryFn: fetchUser,
     retry: false,

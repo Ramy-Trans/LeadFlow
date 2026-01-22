@@ -1,10 +1,20 @@
 import express, { type Request, Response, NextFunction } from "express";
+import cors from "cors";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
 const app = express();
 const httpServer = createServer(app);
+
+// Enable CORS for separate client/server development
+const apiOnly = process.env.API_ONLY === "true";
+if (apiOnly) {
+  app.use(cors({
+    origin: 'http://localhost:3000',
+    credentials: true,
+  }));
+}
 
 declare module "http" {
   interface IncomingMessage {
@@ -78,11 +88,15 @@ app.use((req, res, next) => {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
+  const apiOnly = process.env.API_ONLY === "true";
+  
   if (process.env.NODE_ENV === "production") {
     serveStatic(app);
-  } else {
+  } else if (!apiOnly) {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
+  } else {
+    log("Running in API-only mode (client will run separately)");
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT

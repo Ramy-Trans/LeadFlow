@@ -4,10 +4,10 @@ import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, MoreHorizontal, Phone, Mail, Loader2 } from "lucide-react";
+import { Plus, Search, MoreHorizontal, Phone, Mail, Loader2, MessageSquare, CheckCircle, XCircle } from "lucide-react";
 import { useState } from "react";
 import { LeadForm } from "@/components/LeadForm";
-import { Lead } from "@shared/routes";
+import { type Lead } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { 
   DropdownMenu, 
@@ -17,12 +17,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const COLUMNS = [
-  { id: "New Lead", title: "New Leads", color: "bg-blue-500/10 text-blue-500" },
-  { id: "Contacted", title: "Contacted", color: "bg-indigo-500/10 text-indigo-500" },
-  { id: "Appointment Booked", title: "Booked", color: "bg-purple-500/10 text-purple-500" },
-  { id: "Follow-Up", title: "Follow-Up", color: "bg-amber-500/10 text-amber-500" },
-  { id: "Closed", title: "Closed", color: "bg-emerald-500/10 text-emerald-500" },
-  { id: "Lost", title: "Lost", color: "bg-red-500/10 text-red-500" },
+  { id: "new", title: "New Leads", color: "bg-blue-500/10 text-blue-500" },
+  { id: "contacted", title: "Contacted", color: "bg-indigo-500/10 text-indigo-500" },
+  { id: "closed", title: "Closed", color: "bg-emerald-500/10 text-emerald-500" },
 ];
 
 export default function Leads() {
@@ -126,18 +123,27 @@ export default function Leads() {
                                 <CardContent className="p-4">
                                   <div className="flex justify-between items-start mb-2">
                                     <h4 className="font-semibold text-sm truncate pr-2">{lead.name}</h4>
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2 -mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                          <MoreHorizontal className="w-4 h-4" />
-                                        </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onClick={() => setEditingLead(lead)}>Edit Details</DropdownMenuItem>
-                                        <DropdownMenuItem>Add Note</DropdownMenuItem>
-                                        <DropdownMenuItem className="text-destructive">Archive</DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
+                                    <div className="flex items-center gap-1">
+                                      <div title={lead.notified ? "Notified" : "Not notified"}>
+                                        {lead.notified ? (
+                                          <CheckCircle className="w-3 h-3 text-green-500" />
+                                        ) : (
+                                          <XCircle className="w-3 h-3 text-muted-foreground" />
+                                        )}
+                                      </div>
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2 -mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <MoreHorizontal className="w-4 h-4" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                          <DropdownMenuItem onClick={() => setEditingLead(lead)}>Edit Details</DropdownMenuItem>
+                                          <DropdownMenuItem>Add Note</DropdownMenuItem>
+                                          <DropdownMenuItem className="text-destructive">Archive</DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
+                                    </div>
                                   </div>
 
                                   <div className="space-y-2">
@@ -151,6 +157,12 @@ export default function Leads() {
                                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                         <Phone className="w-3 h-3" />
                                         <span>{lead.phone}</span>
+                                      </div>
+                                    )}
+                                    {lead.message && (
+                                      <div className="flex items-start gap-2 text-xs text-muted-foreground">
+                                        <MessageSquare className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                                        <span className="line-clamp-2">{lead.message}</span>
                                       </div>
                                     )}
                                   </div>

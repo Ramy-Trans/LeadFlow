@@ -12,8 +12,13 @@ import Dashboard from "@/pages/Dashboard";
 import Leads from "@/pages/Leads";
 import Appointments from "@/pages/Appointments";
 import Templates from "@/pages/Templates";
+import Forms from "@/pages/Forms";
+import Pricing from "@/pages/Pricing";
+import BillingSuccess from "@/pages/BillingSuccess";
+import BillingCancel from "@/pages/BillingCancel";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
+
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -42,9 +47,13 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+
       
       {/* Protected Routes */}
       <Route path="/">
+        <ProtectedRoute component={Dashboard} />
+      </Route>
+      <Route path="/dashboard">
         <ProtectedRoute component={Dashboard} />
       </Route>
       <Route path="/leads">
@@ -55,6 +64,18 @@ function Router() {
       </Route>
       <Route path="/templates">
         <ProtectedRoute component={Templates} />
+      </Route>
+      <Route path="/forms">
+        <ProtectedRoute component={Forms} />
+      </Route>
+      <Route path="/pricing">
+        <ProtectedRoute component={Pricing} />
+      </Route>
+      <Route path="/billing/success">
+        <ProtectedRoute component={BillingSuccess} />
+      </Route>
+      <Route path="/billing/cancel">
+        <ProtectedRoute component={BillingCancel} />
       </Route>
       
       {/* Settings placeholder */}

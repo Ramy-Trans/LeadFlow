@@ -2,10 +2,31 @@ import fs from "node:fs";
 import OpenAI, { toFile } from "openai";
 import { Buffer } from "node:buffer";
 
-export const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
+const hasOpenAIKey =
+  Boolean(process.env.AI_INTEGRATIONS_OPENAI_API_KEY) ||
+  Boolean(process.env.OPENAI_API_KEY);
+
+export const openai = hasOpenAIKey
+  ? new OpenAI({
+      apiKey:
+        process.env.AI_INTEGRATIONS_OPENAI_API_KEY ||
+        process.env.OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+    })
+  : null;
+
+if (!hasOpenAIKey) {
+  console.warn(
+    "⚠️ AI image integration disabled: set AI_INTEGRATIONS_OPENAI_API_KEY or OPENAI_API_KEY to enable image endpoints.",
+  );
+}
+
+function requireOpenAI() {
+  if (!openai) {
+    throw new Error("AI image integration disabled (no API key configured).");
+  }
+  return openai;
+}
 
 /**
  * Generate an image and return as Buffer.
@@ -15,7 +36,7 @@ export async function generateImageBuffer(
   prompt: string,
   size: "1024x1024" | "512x512" | "256x256" = "1024x1024"
 ): Promise<Buffer> {
-  const response = await openai.images.generate({
+  const response = await requireOpenAI().images.generate({
     model: "gpt-image-1",
     prompt,
     size,

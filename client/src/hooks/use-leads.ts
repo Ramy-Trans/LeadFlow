@@ -1,5 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type InsertLead, type Lead, type UpdateLeadRequest } from "@shared/routes";
+import { api, buildUrl } from "@shared/routes";
+import { type InsertLead, type Lead, type UpdateLeadRequest } from "@shared/schema";
+import { TOKEN_KEY } from "./use-auth";
+
+function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export function useLeads(search?: string, status?: string) {
   return useQuery({
@@ -11,7 +18,10 @@ export function useLeads(search?: string, status?: string) {
       if (status) params.append("status", status);
       
       const url = `${api.leads.list.path}?${params.toString()}`;
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(url, { 
+        headers: getAuthHeaders(),
+        credentials: "include" 
+      });
       if (!res.ok) throw new Error("Failed to fetch leads");
       return api.leads.list.responses[200].parse(await res.json());
     },
@@ -23,7 +33,10 @@ export function useLead(id: number) {
     queryKey: [api.leads.get.path, id],
     queryFn: async () => {
       const url = buildUrl(api.leads.get.path, { id });
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(url, { 
+        headers: getAuthHeaders(),
+        credentials: "include" 
+      });
       if (res.status === 404) return null;
       if (!res.ok) throw new Error("Failed to fetch lead");
       return api.leads.get.responses[200].parse(await res.json());
@@ -38,7 +51,7 @@ export function useCreateLead() {
     mutationFn: async (data: InsertLead) => {
       const res = await fetch(api.leads.create.path, {
         method: api.leads.create.method,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(data),
         credentials: "include",
       });
@@ -62,7 +75,7 @@ export function useUpdateLead() {
       const url = buildUrl(api.leads.update.path, { id });
       const res = await fetch(url, {
         method: api.leads.update.method,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(updates),
         credentials: "include",
       });
@@ -84,6 +97,7 @@ export function useDeleteLead() {
       const url = buildUrl(api.leads.delete.path, { id });
       const res = await fetch(url, { 
         method: api.leads.delete.method,
+        headers: getAuthHeaders(),
         credentials: "include" 
       });
       if (!res.ok) throw new Error("Failed to delete lead");

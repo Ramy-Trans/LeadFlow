@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useSubscription } from "@/hooks/use-subscription";
 import { 
   LayoutDashboard, 
   Users, 
@@ -10,12 +11,16 @@ import {
   Menu,
   X,
   Search,
-  Bell
+  Bell,
+  FileText,
+  CreditCard,
+  Zap
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
@@ -26,10 +31,12 @@ interface SidebarProps {
 function SidebarContent({ className, onClose }: SidebarProps) {
   const [location] = useLocation();
   const { logout } = useAuth();
+  const { data: subscription } = useSubscription();
   
   const links = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/leads", label: "Leads Pipeline", icon: Users },
+    { href: "/forms", label: "Forms", icon: FileText },
     { href: "/appointments", label: "Appointments", icon: Calendar },
     { href: "/templates", label: "Templates", icon: MessageSquare },
     { href: "/settings", label: "Settings", icon: Settings },
@@ -66,6 +73,34 @@ function SidebarContent({ className, onClose }: SidebarProps) {
           );
         })}
       </nav>
+
+      {/* Subscription Info & Upgrade */}
+      <div className="px-4 pb-4">
+        <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-xl p-4 border border-primary/20">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Current Plan</span>
+            <Badge variant="secondary" className="text-xs capitalize">
+              {subscription?.plan || "starter"}
+            </Badge>
+          </div>
+          {subscription?.plan === "starter" && (
+            <Link href="/pricing">
+              <Button size="sm" className="w-full mt-2" variant="default" onClick={onClose}>
+                <Zap className="w-3 h-3 mr-1" />
+                Upgrade Now
+              </Button>
+            </Link>
+          )}
+          {subscription?.plan !== "starter" && (
+            <Link href="/pricing" onClick={onClose}>
+              <Button size="sm" variant="ghost" className="w-full mt-2 text-xs">
+                <CreditCard className="w-3 h-3 mr-1" />
+                Manage Plan
+              </Button>
+            </Link>
+          )}
+        </div>
+      </div>
 
       <div className="p-4 border-t border-border/50">
         <Button 
@@ -126,13 +161,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
             
             <div className="flex items-center gap-3 pl-2 border-l border-border/50">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold leading-none">{user?.firstName || 'User'}</p>
-                <p className="text-xs text-muted-foreground mt-1">{user?.email}</p>
+                <p className="text-sm font-semibold leading-none">
+                  {user?.businessName || "Business"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {user?.email}
+                </p>
               </div>
               <Avatar className="h-9 w-9 border-2 border-background shadow-sm">
-                <AvatarImage src={user?.profileImageUrl} />
+                <AvatarImage src={undefined} />
                 <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                  {user?.firstName?.[0] || 'U'}
+                  {user?.businessName?.[0] || "B"}
                 </AvatarFallback>
               </Avatar>
             </div>

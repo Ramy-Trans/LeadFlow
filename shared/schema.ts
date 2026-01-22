@@ -11,11 +11,15 @@ import { users } from "./models/auth";
 
 export const leads = pgTable("leads", {
   id: serial("id").primaryKey(),
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  formId: text("form_id"),
+  source: text("source").notNull(),
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
-  source: text("source").notNull(), // web, manual, whatsapp, instagram
-  status: text("status").default("New Lead").notNull(), // New Lead, Contacted, Appointment Booked, Follow-Up, Closed, Lost
+  message: text("message"),
+  status: text("status").default("new").notNull(), // new, contacted, closed
+  notified: boolean("notified").default(false).notNull(),
   notes: text("notes"),
   assignedTo: varchar("assigned_to").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
@@ -39,13 +43,56 @@ export const templates = pgTable("templates", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const businesses = pgTable("businesses", {
+  id: serial("id").primaryKey(),
+  businessName: text("business_name").notNull(),
+  ownerName: text("owner_name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  phone: text("phone").notNull(),
+  industry: text("industry").notNull(),
+  country: text("country").notNull(),
+  website: text("website"),
+  // Billing fields
+  plan: text("plan").default("starter").notNull(), // starter, pro, agency
+  subscriptionStatus: text("subscription_status").default("inactive").notNull(), // inactive, active, cancelled, past_due
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const forms = pgTable("forms", {
+  id: text("id").primaryKey(), // UUID or custom string
+  businessId: integer("business_id").references(() => businesses.id).notNull(),
+  name: text("name").notNull(),
+  active: boolean("active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 export const leadsRelations = relations(leads, ({ one, many }) => ({
+  business: one(businesses, {
+    fields: [leads.businessId],
+    references: [businesses.id],
+  }),
   assignee: one(users, {
     fields: [leads.assignedTo],
     references: [users.id],
   }),
   appointments: many(appointments),
+}));
+
+export const businessesRelations = relations(businesses, ({ many }) => ({
+  leads: many(leads),
+  forms: many(forms),
+}));
+
+export const formsRelations = relations(forms, ({ one, many }) => ({
+  business: one(businesses, {
+    fields: [forms.businessId],
+    references: [businesses.id],
+  }),
+  leads: many(leads),
 }));
 
 export const appointmentsRelations = relations(appointments, ({ one }) => ({
@@ -59,6 +106,8 @@ export const appointmentsRelations = relations(appointments, ({ one }) => ({
 export const insertLeadSchema = createInsertSchema(leads).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({ id: true, createdAt: true });
 export const insertTemplateSchema = createInsertSchema(templates).omit({ id: true, createdAt: true });
+export const insertBusinessSchema = createInsertSchema(businesses).omit({ id: true, createdAt: true });
+export const insertFormSchema = createInsertSchema(forms).omit({ createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 export type Lead = typeof leads.$inferSelect;
@@ -67,6 +116,10 @@ export type Appointment = typeof appointments.$inferSelect;
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type Template = typeof templates.$inferSelect;
 export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
+export type Business = typeof businesses.$inferSelect;
+export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
+export type Form = typeof forms.$inferSelect;
+export type InsertForm = z.infer<typeof insertFormSchema>;
 
 // Request types
 export type CreateLeadRequest = InsertLead;
@@ -75,6 +128,17 @@ export type CreateAppointmentRequest = InsertAppointment;
 export type UpdateAppointmentRequest = Partial<InsertAppointment>;
 export type CreateTemplateRequest = InsertTemplate;
 export type UpdateTemplateRequest = Partial<InsertTemplate>;
+export type CreateFormRequest = InsertForm;
+
+// Form submission (public API)
+export const formSubmissionSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  message: z.string().optional(),
+  source: z.string().default("website"),
+});
+export type FormSubmission = z.infer<typeof formSubmissionSchema>;
 
 // Response types
 export type LeadResponse = Lead & { assignee?: typeof users.$inferSelect | null };

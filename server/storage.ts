@@ -1,19 +1,32 @@
 import {
-  leads, appointments, templates, users,
-  type Lead, type InsertLead, type UpdateLeadRequest,
-  type Appointment, type InsertAppointment, type UpdateAppointmentRequest,
-  type Template, type InsertTemplate, type DashboardStats
+  type Lead,
+  type InsertLead,
+  type UpdateLeadRequest,
+  type Appointment,
+  type InsertAppointment,
+  type UpdateAppointmentRequest,
+  type Template,
+  type InsertTemplate,
+  type DashboardStats,
+  type Business,
+  type InsertBusiness,
+  type Form,
+  type InsertForm,
 } from "@shared/schema";
-import { db } from "./db";
-import { eq, desc, sql, and } from "drizzle-orm";
 
 export interface IStorage {
   // Leads
-  getLeads(status?: string, search?: string): Promise<Lead[]>;
+  getLeads(businessId?: number, status?: string, search?: string): Promise<Lead[]>;
   getLead(id: number): Promise<Lead | undefined>;
   createLead(lead: InsertLead): Promise<Lead>;
   updateLead(id: number, lead: UpdateLeadRequest): Promise<Lead>;
   deleteLead(id: number): Promise<void>;
+
+  // Forms
+  getForms(businessId: number): Promise<Form[]>;
+  getFormById(formId: string): Promise<Form | undefined>;
+  createForm(form: InsertForm): Promise<Form>;
+  deleteForm(formId: string): Promise<void>;
 
   // Appointments
   getAppointments(): Promise<Appointment[]>;
@@ -27,90 +40,169 @@ export interface IStorage {
   deleteTemplate(id: number): Promise<void>;
 
   // Dashboard
-  getDashboardStats(): Promise<DashboardStats>;
+  getDashboardStats(businessId: number): Promise<DashboardStats>;
+
+  // Auth / Businesses
+  createBusiness(business: InsertBusiness): Promise<Business>;
+  getBusinessByEmail(email: string): Promise<Business | undefined>;
+  getBusinessById(id: number): Promise<Business | undefined>;
+  updateBusiness(id: number, updates: Partial<Business>): Promise<Business>;
 }
 
-export class DatabaseStorage implements IStorage {
+// Lightweight in-memory storage for local development.
+// This avoids needing a real database connection when running `npm run dev`.
+class InMemoryStorage implements IStorage {
+  private leads: Lead[] = [];
+  private appointments: Appointment[] = [];
+  private templates: Template[] = [];
+  private businesses: Business[] = [];
+  private forms: Form[] = [];
+  private leadId = 1;
+  private appointmentId = 1;
+  private templateId = 1;
+  private businessId = 1;
+
   // Leads
-  async getLeads(status?: string, search?: string): Promise<Lead[]> {
-    let query = db.select().from(leads);
-    
-    const conditions = [];
-    if (status) conditions.push(eq(leads.status, status));
-    if (search) conditions.push(sql`(${leads.name} ILIKE ${`%${search}%`} OR ${leads.email} ILIKE ${`%${search}%`} OR ${leads.phone} ILIKE ${`%${search}%`})`);
-
-    if (conditions.length > 0) {
-      // @ts-ignore - Drizzle types can be tricky with dynamic where
-      query = query.where(and(...conditions));
+  async getLeads(businessId?: number, status?: string, search?: string): Promise<Lead[]> {
+    let results = [...this.leads];
+    if (businessId) results = results.filter((l) => l.businessId === businessId);
+    if (status) results = results.filter((l) => l.status === status);
+    if (search) {
+      const term = search.toLowerCase();
+      results = results.filter(
+        (l) =>
+          l.name.toLowerCase().includes(term) ||
+          (l.email ?? "").toLowerCase().includes(term) ||
+          (l.phone ?? "").toLowerCase().includes(term),
+      );
     }
-
-    return await query.orderBy(desc(leads.createdAt));
+    // Newest first
+    return results.sort(
+      (a, b) =>
+        (b.createdAt ? new Date(b.createdAt).getTime() : 0) -
+        (a.createdAt ? new Date(a.createdAt).getTime() : 0),
+    );
   }
 
   async getLead(id: number): Promise<Lead | undefined> {
-    const [lead] = await db.select().from(leads).where(eq(leads.id, id));
-    return lead;
+    return this.leads.find((l) => l.id === id);
   }
 
   async createLead(insertLead: InsertLead): Promise<Lead> {
-    const [lead] = await db.insert(leads).values(insertLead).returning();
+    const lead: Lead = {
+      id: this.leadId++,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      email: null,
+      phone: null,
+      message: null,
+      formId: null,
+      notes: null,
+      assignedTo: null,
+      status: "new",
+      notified: false,
+      ...insertLead,
+    };
+    this.leads.push(lead);
     return lead;
   }
 
   async updateLead(id: number, updateLead: UpdateLeadRequest): Promise<Lead> {
-    const [lead] = await db
-      .update(leads)
-      .set({ ...updateLead, updatedAt: new Date() })
-      .where(eq(leads.id, id))
-      .returning();
-    return lead;
+    const existing = await this.getLead(id);
+    if (!existing) {
+      throw new Error("Lead not found");
+    }
+    Object.assign(existing, updateLead, { updatedAt: new Date() });
+    return existing;
   }
 
   async deleteLead(id: number): Promise<void> {
-    await db.delete(leads).where(eq(leads.id, id));
+    this.leads = this.leads.filter((l) => l.id !== id);
+  }
+
+  // Forms
+  async getForms(businessId: number): Promise<Form[]> {
+    return this.forms.filter((f) => f.businessId === businessId);
+  }
+
+  async getFormById(formId: string): Promise<Form | undefined> {
+    return this.forms.find((f) => f.id === formId);
+  }
+
+  async createForm(form: InsertForm): Promise<Form> {
+    const record: Form = {
+      createdAt: new Date(),
+      active: true,
+      ...form,
+    };
+    this.forms.push(record);
+    return record;
+  }
+
+  async deleteForm(formId: string): Promise<void> {
+    this.forms = this.forms.filter((f) => f.id !== formId);
   }
 
   // Appointments
   async getAppointments(): Promise<Appointment[]> {
-    return await db.select().from(appointments).orderBy(desc(appointments.date));
+    return [...this.appointments].sort(
+      (a, b) =>
+        (b.date ? new Date(b.date).getTime() : 0) -
+        (a.date ? new Date(a.date).getTime() : 0),
+    );
   }
 
   async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
-    const [appointment] = await db.insert(appointments).values(insertAppointment).returning();
+    const appointment: Appointment = {
+      id: this.appointmentId++,
+      createdAt: new Date(),
+      notes: null,
+      ...insertAppointment,
+    };
+    this.appointments.push(appointment);
     return appointment;
   }
 
   async updateAppointment(id: number, updateAppointment: UpdateAppointmentRequest): Promise<Appointment> {
-    const [appointment] = await db
-      .update(appointments)
-      .set(updateAppointment)
-      .where(eq(appointments.id, id))
-      .returning();
-    return appointment;
+    const existing = this.appointments.find((a) => a.id === id);
+    if (!existing) {
+      throw new Error("Appointment not found");
+    }
+    Object.assign(existing, updateAppointment);
+    return existing;
   }
 
   async deleteAppointment(id: number): Promise<void> {
-    await db.delete(appointments).where(eq(appointments.id, id));
+    this.appointments = this.appointments.filter((a) => a.id !== id);
   }
 
   // Templates
   async getTemplates(): Promise<Template[]> {
-    return await db.select().from(templates).orderBy(desc(templates.createdAt));
+    return [...this.templates].sort(
+      (a, b) =>
+        (b.createdAt ? new Date(b.createdAt).getTime() : 0) -
+        (a.createdAt ? new Date(a.createdAt).getTime() : 0),
+    );
   }
 
   async createTemplate(insertTemplate: InsertTemplate): Promise<Template> {
-    const [template] = await db.insert(templates).values(insertTemplate).returning();
+    const template: Template = {
+      id: this.templateId++,
+      createdAt: new Date(),
+      ...insertTemplate,
+    };
+    this.templates.push(template);
     return template;
   }
 
   async deleteTemplate(id: number): Promise<void> {
-    await db.delete(templates).where(eq(templates.id, id));
+    this.templates = this.templates.filter((t) => t.id !== id);
   }
 
   // Dashboard
-  async getDashboardStats(): Promise<DashboardStats> {
-    const allLeads = await db.select().from(leads);
-    
+  async getDashboardStats(businessId: number): Promise<DashboardStats> {
+    const allLeads = await this.getLeads(businessId);
+
     const leadsBySource: Record<string, number> = {};
     const leadsByStatus: Record<string, number> = {};
     
@@ -120,10 +212,16 @@ export class DatabaseStorage implements IStorage {
     });
 
     const totalLeads = allLeads.length;
-    const closedLeads = leadsByStatus['Closed'] || 0;
+    const closedLeads = leadsByStatus['closed'] || 0;
     const conversionRate = totalLeads > 0 ? (closedLeads / totalLeads) * 100 : 0;
 
-    const recentLeads = await db.select().from(leads).orderBy(desc(leads.createdAt)).limit(5);
+    const recentLeads = [...allLeads]
+      .sort(
+        (a, b) =>
+          (b.createdAt ? new Date(b.createdAt).getTime() : 0) -
+          (a.createdAt ? new Date(a.createdAt).getTime() : 0),
+      )
+      .slice(0, 5);
 
     return {
       totalLeads,
@@ -133,6 +231,41 @@ export class DatabaseStorage implements IStorage {
       recentLeads
     };
   }
+
+  // Businesses / Auth
+  async createBusiness(business: InsertBusiness): Promise<Business> {
+    const record: Business = {
+      id: this.businessId++,
+      createdAt: new Date(),
+      website: null,
+      plan: "starter",
+      subscriptionStatus: "inactive",
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      ...business,
+    };
+    this.businesses.push(record);
+    return record;
+  }
+
+  async getBusinessByEmail(email: string): Promise<Business | undefined> {
+    return this.businesses.find(
+      (b) => b.email.toLowerCase() === email.toLowerCase(),
+    );
+  }
+
+  async getBusinessById(id: number): Promise<Business | undefined> {
+    return this.businesses.find((b) => b.id === id);
+  }
+
+  async updateBusiness(id: number, updates: Partial<Business>): Promise<Business> {
+    const existing = await this.getBusinessById(id);
+    if (!existing) {
+      throw new Error("Business not found");
+    }
+    Object.assign(existing, updates);
+    return existing;
+  }
 }
 
-export const storage = new DatabaseStorage();
+export const storage = new InMemoryStorage();
