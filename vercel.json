@@ -15,8 +15,20 @@
       "dest": "/dist/index.cjs"
     },
     {
+      "src": "/static/(.*)",
+      "dest": "/dist/public/static/$1"
+    },
+    {
+      "src": "/assets/(.*)",
+      "dest": "/dist/public/assets/$1"
+    },
+    {
+      "src": "/favicon.ico",
+      "dest": "/dist/public/favicon.ico"
+    },
+    {
       "src": "/(.*)",
-      "dest": "/dist/public/$1",
+      "dest": "/dist/public/index.html",
       "check": true
     }
   ]
