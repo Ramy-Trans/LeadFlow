@@ -2,21 +2,18 @@
   "version": 2,
   "builds": [
     {
-      "src": "server/index.ts",
-      "use": "@vercel/node",
-      "config": {
-        "includeFiles": ["dist/**"]
-      }
+      "src": "dist/index.cjs",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/api/(.*)",
-      "dest": "/api"
+      "dest": "/dist/index.cjs"
     },
     {
       "src": "/(.*)",
-      "dest": "/"
+      "dest": "/dist/public/index.html"
     }
   ]
 }
