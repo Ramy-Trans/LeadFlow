@@ -2,6 +2,9 @@
   command = "cd client && npm install && npm run build"
   publish = "client/dist"
   environment = { NODE_VERSION = "20" }
+  base = "client"
+  command = "npm install && npm run build"
+  publish = "dist"
 
 [[redirects]]
   from = "/*"
