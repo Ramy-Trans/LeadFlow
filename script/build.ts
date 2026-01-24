@@ -37,6 +37,49 @@ async function buildAll() {
 
   console.log("building client...");
   await viteBuild();
+  
+  // Copy built client files to dist/public for server to serve
+  const fs = await import('fs');
+  const path = await import('path');
+  
+  // Helper function to recursively copy directories
+  const copyDir = async (src: string, dest: string) => {
+    await fs.default.promises.mkdir(dest, { recursive: true });
+    const entries = await fs.default.promises.readdir(src, { withFileTypes: true });
+    
+    for (const entry of entries) {
+      const srcPath = path.join(src, entry.name);
+      const destPath = path.join(dest, entry.name);
+      
+      if (entry.isDirectory()) {
+        await copyDir(srcPath, destPath);
+      } else {
+        await fs.default.promises.copyFile(srcPath, destPath);
+      }
+    }
+  };
+  
+  const clientDist = path.join(process.cwd(), 'client', 'dist');
+  const serverPublicDist = path.join(process.cwd(), 'dist', 'public');
+  
+  // Create dist/public directory and copy client build there
+  await fs.default.promises.mkdir(serverPublicDist, { recursive: true });
+  
+  if (fs.default.existsSync(clientDist)) {
+    const files = await fs.default.promises.readdir(clientDist);
+    for (const file of files) {
+      const sourcePath = path.join(clientDist, file);
+      const targetPath = path.join(serverPublicDist, file);
+      const stat = await fs.default.promises.stat(sourcePath);
+      
+      if (stat.isDirectory()) {
+        // Recursively copy directory
+        await copyDir(sourcePath, targetPath);
+      } else {
+        await fs.default.promises.copyFile(sourcePath, targetPath);
+      }
+    }
+  }
 
   console.log("building server...");
   const pkg = JSON.parse(await readFile("package.json", "utf-8"));

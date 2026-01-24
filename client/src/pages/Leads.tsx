@@ -1,7 +1,7 @@
 import { Layout } from "@/components/Layout";
 import { useLeads, useUpdateLead, useCreateLead } from "@/hooks/use-leads";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Search, MoreHorizontal, Phone, Mail, Loader2, MessageSquare, CheckCircle, XCircle } from "lucide-react";

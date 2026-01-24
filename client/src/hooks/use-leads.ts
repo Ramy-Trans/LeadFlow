@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import { type InsertLead, type Lead, type UpdateLeadRequest } from "@shared/schema";
+import { type InsertLead, type UpdateLeadRequest } from "@shared/schema";
+
 import { TOKEN_KEY } from "./use-auth";
 
 function getAuthHeaders(): Record<string, string> {

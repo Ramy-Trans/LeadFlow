@@ -2,7 +2,7 @@ import { Layout } from "@/components/Layout";
 import { useAppointments } from "@/hooks/use-appointments";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar as CalendarIcon, Clock, MapPin, MoreVertical, Plus, User } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, MoreVertical, Plus, User } from "lucide-react";
 import { format } from "date-fns";
 import { Loader2 } from "lucide-react";
 import { 

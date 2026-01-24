@@ -63,7 +63,7 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 export default function Pricing() {
-  const { user } = useAuth();
+  useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState<string | null>(null);
   const { data: subscription } = useSubscription();

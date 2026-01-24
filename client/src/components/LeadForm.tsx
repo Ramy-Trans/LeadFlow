@@ -1,7 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertLeadSchema } from "@shared/schema";
-import { type InsertLead } from "@shared/routes";
+import { insertLeadSchema, type InsertLead } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import {
   Form,

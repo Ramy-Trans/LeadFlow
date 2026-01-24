@@ -9,14 +9,12 @@ import {
   Settings, 
   LogOut,
   Menu,
-  X,
   Search,
   Bell,
   FileText,
   CreditCard,
   Zap
 } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";

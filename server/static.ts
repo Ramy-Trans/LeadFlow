@@ -4,8 +4,14 @@ import path from "path";
 
 export function serveStatic(app: Express) {
   // In production, the client build is located at ../dist/public relative to the server build
-  const distPath = path.resolve(__dirname, "../dist/public");
-  if (!fs.existsSync(distPath)) {
+  let distPath = path.resolve(__dirname, "../dist/public");
+  
+  // For Vercel deployment, check if client/dist exists
+  const vercelDistPath = path.resolve(__dirname, "../client/dist");
+  
+  if (fs.existsSync(vercelDistPath)) {
+    distPath = vercelDistPath;
+  } else if (!fs.existsSync(distPath)) {
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
     );
